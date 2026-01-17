@@ -13,6 +13,7 @@ interface Cart {
   items: any[];
   subtotal: number;
   tax_amount: number;
+  vat_amount: number;
   discount_amount: number;
   total_amount: number;
 }
@@ -98,6 +99,10 @@ const PaymentModal: React.FC<PaymentModalProps> = ({ cart, onClose }) => {
                 <div className="flex justify-between">
                   <span>Subtotal:</span>
                   <span>${cart.subtotal.toFixed(2)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>VAT (17%):</span>
+                  <span>${cart.vat_amount.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between">
                   <span>Tax:</span>

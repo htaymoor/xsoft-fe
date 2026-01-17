@@ -15,10 +15,16 @@ interface Product {
   description?: string;
   category_id: number;
   price: number;
-  stock_quantity: number;
-  min_stock_level: number;
   barcode?: string;
   sku?: string;
+  warehouses?: Array<{
+    id: number;
+    name: string;
+    pivot: {
+      stock_quantity: number;
+      min_stock_level: number;
+    };
+  }>;
 }
 
 interface ProductFormProps {
@@ -32,8 +38,6 @@ interface FormData {
   description: string;
   category_id: number;
   price: number;
-  stock_quantity: number;
-  min_stock_level: number;
   barcode: string;
   sku: string;
 }
@@ -47,8 +51,6 @@ const ProductForm: React.FC<ProductFormProps> = ({ product, categories, onClose 
     description: product?.description || '',
     category_id: product?.category_id || 0,
     price: product?.price || 0,
-    stock_quantity: product?.stock_quantity || 0,
-    min_stock_level: product?.min_stock_level || 0,
     barcode: product?.barcode || '',
     sku: product?.sku || '',
   });
@@ -60,8 +62,6 @@ const ProductForm: React.FC<ProductFormProps> = ({ product, categories, onClose 
     if (!formData.name.trim()) newErrors.name = 'Name is required';
     if (formData.category_id <= 0) newErrors.category_id = 'Category is required';
     if (formData.price < 0) newErrors.price = 'Price must be positive';
-    if (formData.stock_quantity < 0) newErrors.stock_quantity = 'Stock quantity must be non-negative';
-    if (formData.min_stock_level < 0) newErrors.min_stock_level = 'Minimum stock level must be non-negative';
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -94,7 +94,7 @@ const ProductForm: React.FC<ProductFormProps> = ({ product, categories, onClose 
     const { name, value } = e.target;
     setFormData(prev => ({
       ...prev,
-      [name]: name === 'price' || name === 'stock_quantity' || name === 'min_stock_level' || name === 'category_id'
+      [name]: name === 'price' || name === 'category_id'
         ? Number(value)
         : value
     }));
@@ -156,46 +156,24 @@ const ProductForm: React.FC<ProductFormProps> = ({ product, categories, onClose 
             {errors.category_id && <p className="mt-1 text-sm text-red-600">{errors.category_id}</p>}
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700">Price *</label>
-              <input
-                name="price"
-                type="number"
-                step="0.01"
-                min="0"
-                value={formData.price}
-                onChange={handleChange}
-                className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
-              />
-              {errors.price && <p className="mt-1 text-sm text-red-600">{errors.price}</p>}
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700">Stock Quantity *</label>
-              <input
-                name="stock_quantity"
-                type="number"
-                min="0"
-                value={formData.stock_quantity}
-                onChange={handleChange}
-                className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
-              />
-              {errors.stock_quantity && <p className="mt-1 text-sm text-red-600">{errors.stock_quantity}</p>}
-            </div>
-          </div>
-
           <div>
-            <label className="block text-sm font-medium text-gray-700">Minimum Stock Level *</label>
+            <label className="block text-sm font-medium text-gray-700">Price *</label>
             <input
-              name="min_stock_level"
+              name="price"
               type="number"
+              step="0.01"
               min="0"
-              value={formData.min_stock_level}
+              value={formData.price}
               onChange={handleChange}
               className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
             />
-            {errors.min_stock_level && <p className="mt-1 text-sm text-red-600">{errors.min_stock_level}</p>}
+            {errors.price && <p className="mt-1 text-sm text-red-600">{errors.price}</p>}
+          </div>
+
+          <div className="bg-blue-50 p-4 rounded-md">
+            <p className="text-sm text-blue-800">
+              <strong>Note:</strong> Stock levels are now managed per warehouse. After creating the product, assign it to warehouses and set stock levels in the Warehouses section.
+            </p>
           </div>
 
           <div className="grid grid-cols-2 gap-4">

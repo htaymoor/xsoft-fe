@@ -15,11 +15,17 @@ interface Product {
   description?: string;
   category_id: number;
   price: number;
-  stock_quantity: number;
-  min_stock_level: number;
   barcode?: string;
   sku?: string;
   category?: Category;
+  warehouses?: Array<{
+    id: number;
+    name: string;
+    pivot: {
+      stock_quantity: number;
+      min_stock_level: number;
+    };
+  }>;
   created_at: string;
   updated_at: string;
 }
@@ -52,7 +58,7 @@ export const fetchProducts = createAsyncThunk(
 
 export const createProduct = createAsyncThunk(
   'products/createProduct',
-  async (productData: Omit<Product, 'id' | 'created_at' | 'updated_at' | 'category'>, { rejectWithValue }) => {
+  async (productData: Omit<Product, 'id' | 'created_at' | 'updated_at' | 'category' | 'warehouses'>, { rejectWithValue }) => {
     try {
       const response = await axios.post('http://localhost:8000/api/products', productData);
       return response.data;
@@ -100,9 +106,9 @@ export const fetchLowStockAlerts = createAsyncThunk(
 
 export const updateStock = createAsyncThunk(
   'products/updateStock',
-  async ({ id, quantity, operation }: { id: number; quantity: number; operation: 'add' | 'subtract' | 'set' }, { rejectWithValue }) => {
+  async ({ id, warehouseId, quantity, operation }: { id: number; warehouseId: number; quantity: number; operation: 'add' | 'subtract' | 'set' }, { rejectWithValue }) => {
     try {
-      const response = await axios.patch(`http://localhost:8000/api/products/${id}/stock`, { quantity, operation });
+      const response = await axios.patch(`http://localhost:8000/api/products/${id}/stock`, { warehouse_id: warehouseId, quantity, operation });
       return response.data;
     } catch (error: any) {
       return rejectWithValue(error.response?.data?.message || 'Failed to update stock');

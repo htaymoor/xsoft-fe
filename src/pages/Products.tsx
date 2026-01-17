@@ -12,14 +12,20 @@ interface Product {
   description?: string;
   category_id: number;
   price: number;
-  stock_quantity: number;
-  min_stock_level: number;
   barcode?: string;
   sku?: string;
   category?: {
     id: number;
     name: string;
   };
+  warehouses?: Array<{
+    id: number;
+    name: string;
+    pivot: {
+      stock_quantity: number;
+      min_stock_level: number;
+    };
+  }>;
 }
 
 const Products = () => {
@@ -46,6 +52,18 @@ const Products = () => {
     const matchesCategory = selectedCategory === '' || product.category_id === selectedCategory;
     return matchesSearch && matchesCategory;
   });
+
+  const getTotalStock = (product: Product) => {
+    return product.warehouses?.reduce((total, warehouse) => total + warehouse.pivot.stock_quantity, 0) || 0;
+  };
+
+  const getTotalMinStock = (product: Product) => {
+    return product.warehouses?.reduce((total, warehouse) => total + warehouse.pivot.min_stock_level, 0) || 0;
+  };
+
+  const isLowStock = (product: Product) => {
+    return product.warehouses?.some(warehouse => warehouse.pivot.stock_quantity <= warehouse.pivot.min_stock_level) || false;
+  };
 
   const displayProducts = showLowStock ? lowStockProducts : filteredProducts;
 
@@ -146,6 +164,9 @@ const Products = () => {
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   SKU
                 </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Barcode
+                </th>
                 <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Actions
                 </th>
@@ -153,7 +174,7 @@ const Products = () => {
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
               {displayProducts.map((product) => (
-                <tr key={product.id} className={product.stock_quantity <= product.min_stock_level ? 'bg-red-50' : ''}>
+                <tr key={product.id} className={isLowStock(product) ? 'bg-red-50' : ''}>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div>
                       <div className="text-sm font-medium text-gray-900">{product.name}</div>
@@ -169,12 +190,15 @@ const Products = () => {
                     ${product.price.toFixed(2)}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <span className={`text-sm ${product.stock_quantity <= product.min_stock_level ? 'text-red-600 font-medium' : 'text-gray-900'}`}>
-                      {product.stock_quantity} / {product.min_stock_level}
+                    <span className={`text-sm ${isLowStock(product) ? 'text-red-600 font-medium' : 'text-gray-900'}`}>
+                      {getTotalStock(product)} / {getTotalMinStock(product)}
                     </span>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                     {product.sku}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    {product.barcode}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                     <button

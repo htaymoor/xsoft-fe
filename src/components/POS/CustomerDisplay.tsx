@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import customerDisplayService from '../../services/CustomerDisplayService';
 
 interface Cart {
   id: number;
@@ -21,12 +22,21 @@ interface Cart {
   total_amount: number;
 }
 
+interface PaymentInfo {
+  amount: number;
+  method: string;
+  status: 'pending' | 'processing' | 'completed';
+}
+
 interface CustomerDisplayProps {
   cart: Cart | null;
 }
 
 const CustomerDisplay: React.FC<CustomerDisplayProps> = ({ cart }) => {
   const [currentTime, setCurrentTime] = useState(new Date());
+  const [displayCart, setDisplayCart] = useState<Cart | null>(cart);
+  const [paymentInfo, setPaymentInfo] = useState<PaymentInfo | null>(null);
+  const isCustomerDisplayWindow = window.location.hash === '#customer-display';
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -36,8 +46,28 @@ const CustomerDisplay: React.FC<CustomerDisplayProps> = ({ cart }) => {
     return () => clearInterval(timer);
   }, []);
 
+  useEffect(() => {
+    if (isCustomerDisplayWindow) {
+      // Listen for messages from POS
+      customerDisplayService.onMessage((message) => {
+        if (message.type === 'cart-update') {
+          setDisplayCart(message.data);
+        } else if (message.type === 'payment-update') {
+          setPaymentInfo(message.data);
+        }
+      });
+    } else {
+      // In POS window, sync displayCart with cart prop
+      setDisplayCart(cart);
+    }
+  }, [cart, isCustomerDisplayWindow]);
+
+  const containerClass = isCustomerDisplayWindow
+    ? "fixed inset-0 bg-black text-white overflow-hidden"
+    : "fixed top-4 right-4 w-80 bg-black text-white rounded-lg shadow-2xl z-40 overflow-hidden";
+
   return (
-    <div className="fixed top-4 right-4 w-80 bg-black text-white rounded-lg shadow-2xl z-40 overflow-hidden">
+    <div className={containerClass}>
       {/* Header */}
       <div className="bg-blue-600 px-4 py-3">
         <div className="flex items-center justify-between">
@@ -53,7 +83,7 @@ const CustomerDisplay: React.FC<CustomerDisplayProps> = ({ cart }) => {
 
       {/* Main Display */}
       <div className="p-4 min-h-96 flex flex-col">
-        {!cart || cart.items.length === 0 ? (
+        {!displayCart || displayCart.items.length === 0 ? (
           <div className="flex-1 flex items-center justify-center">
             <div className="text-center">
               <div className="text-6xl mb-4">🛒</div>
@@ -64,10 +94,10 @@ const CustomerDisplay: React.FC<CustomerDisplayProps> = ({ cart }) => {
         ) : (
           <>
             {/* Customer Info */}
-            {cart.customer && (
+            {displayCart.customer && (
               <div className="mb-4 p-3 bg-gray-800 rounded-lg">
                 <p className="text-sm text-gray-300">Customer</p>
-                <p className="font-medium">{cart.customer.name}</p>
+                <p className="font-medium">{displayCart.customer.name}</p>
               </div>
             )}
 
@@ -75,7 +105,7 @@ const CustomerDisplay: React.FC<CustomerDisplayProps> = ({ cart }) => {
             <div className="flex-1 mb-4">
               <h4 className="font-medium mb-3">Current Order</h4>
               <div className="space-y-2 max-h-48 overflow-y-auto">
-                {cart.items.map((item, index) => (
+                {displayCart.items.map((item, index) => (
                   <div key={index} className="flex justify-between items-center py-2 border-b border-gray-700">
                     <div className="flex-1">
                       <p className="font-medium truncate">{item.product.name}</p>
@@ -95,32 +125,50 @@ const CustomerDisplay: React.FC<CustomerDisplayProps> = ({ cart }) => {
             <div className="border-t border-gray-700 pt-4 space-y-2">
               <div className="flex justify-between text-sm">
                 <span className="text-gray-300">Subtotal:</span>
-                <span>${cart.subtotal.toFixed(2)}</span>
+                <span>${displayCart.subtotal.toFixed(2)}</span>
               </div>
-              {cart.tax_amount > 0 && (
+              {displayCart.tax_amount > 0 && (
                 <div className="flex justify-between text-sm">
                   <span className="text-gray-300">Tax:</span>
-                  <span>${cart.tax_amount.toFixed(2)}</span>
+                  <span>${displayCart.tax_amount.toFixed(2)}</span>
                 </div>
               )}
-              {cart.discount_amount > 0 && (
+              {displayCart.discount_amount > 0 && (
                 <div className="flex justify-between text-sm">
                   <span className="text-gray-300">Discount:</span>
-                  <span className="text-green-400">-${cart.discount_amount.toFixed(2)}</span>
+                  <span className="text-green-400">-${displayCart.discount_amount.toFixed(2)}</span>
                 </div>
               )}
               <div className="flex justify-between text-xl font-bold border-t border-gray-600 pt-2">
                 <span>Total:</span>
-                <span>${cart.total_amount.toFixed(2)}</span>
+                <span>${displayCart.total_amount.toFixed(2)}</span>
               </div>
             </div>
 
             {/* Status Message */}
             <div className="mt-4 text-center">
-              <p className="text-green-400 font-medium">Ready for Payment</p>
-              <p className="text-sm text-gray-300 mt-1">
-                Please proceed to checkout
-              </p>
+              {paymentInfo ? (
+                <>
+                  <p className={`font-medium ${
+                    paymentInfo.status === 'completed' ? 'text-green-400' :
+                    paymentInfo.status === 'processing' ? 'text-yellow-400' : 'text-blue-400'
+                  }`}>
+                    {paymentInfo.status === 'completed' ? 'Payment Completed' :
+                     paymentInfo.status === 'processing' ? 'Processing Payment...' :
+                     'Ready for Payment'}
+                  </p>
+                  <p className="text-sm text-gray-300 mt-1">
+                    Amount: ${paymentInfo.amount.toFixed(2)} ({paymentInfo.method})
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="text-green-400 font-medium">Ready for Payment</p>
+                  <p className="text-sm text-gray-300 mt-1">
+                    Please proceed to checkout
+                  </p>
+                </>
+              )}
             </div>
           </>
         )}

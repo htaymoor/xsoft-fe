@@ -4,6 +4,7 @@ interface Product {
   id: number;
   name: string;
   sku?: string;
+  barcode?: string;
   selling_price: number;
   stock_quantity: number;
   category?: {

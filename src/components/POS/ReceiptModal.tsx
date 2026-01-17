@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import hardwareService from '../../services/HardwareService';
 
 interface SaleItem {
   product: {
@@ -31,8 +32,55 @@ interface ReceiptModalProps {
 }
 
 const ReceiptModal: React.FC<ReceiptModalProps> = ({ receipt, onClose, onNewSale }) => {
-  const handlePrint = () => {
-    window.print();
+  const [isPrinting, setIsPrinting] = useState(false);
+  const [printerConnected, setPrinterConnected] = useState(false);
+
+  useEffect(() => {
+    // Check if printer is configured
+    const config = hardwareService.getConfig();
+    setPrinterConnected(config.enableReceiptPrinter);
+  }, []);
+
+  const handlePrint = async () => {
+    setIsPrinting(true);
+    try {
+      const config = hardwareService.getConfig();
+      if (config.enableReceiptPrinter) {
+        // Try hardware printing
+        const receiptData = {
+          invoiceNumber: receipt.invoice_number,
+          date: new Date(receipt.sale_date).toLocaleDateString() + ' ' + new Date(receipt.sale_date).toLocaleTimeString(),
+          customer: receipt.customer?.name,
+          items: receipt.saleItems.map(item => ({
+            name: item.product.name,
+            quantity: item.quantity,
+            unitPrice: item.unit_price,
+            totalPrice: item.total_price,
+          })),
+          subtotal: receipt.subtotal,
+          tax: receipt.tax_amount,
+          discount: receipt.discount_amount,
+          total: receipt.total_amount,
+          notes: receipt.notes,
+        };
+
+        const success = await hardwareService.printReceipt(receiptData);
+        if (success) {
+          console.log('Receipt printed successfully via hardware');
+        } else {
+          console.log('Hardware printing failed, falling back to browser print');
+        }
+      } else {
+        // Fallback to browser print
+        window.print();
+      }
+    } catch (error) {
+      console.error('Printing failed:', error);
+      // Fallback to browser print
+      window.print();
+    } finally {
+      setIsPrinting(false);
+    }
   };
 
   const handleNewSale = () => {
@@ -124,9 +172,10 @@ const ReceiptModal: React.FC<ReceiptModalProps> = ({ receipt, onClose, onNewSale
           <div className="mt-6 flex space-x-3">
             <button
               onClick={handlePrint}
-              className="flex-1 bg-gray-500 text-white py-2 px-4 rounded-lg hover:bg-gray-600 transition-colors"
+              disabled={isPrinting}
+              className="flex-1 bg-gray-500 text-white py-2 px-4 rounded-lg hover:bg-gray-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              Print Receipt
+              {isPrinting ? 'Printing...' : printerConnected ? 'Print Receipt' : 'Print Receipt (Browser)'}
             </button>
             <button
               onClick={handleNewSale}
