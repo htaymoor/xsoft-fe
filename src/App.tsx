@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchUser } from './store/slices/authSlice';
 import type { RootState, AppDispatch } from './store';
+import { ThemeProvider } from './contexts/ThemeContext';
 import Login from './components/Login';
 import Layout from './components/Layout';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -46,40 +47,42 @@ function App() {
   }
 
   return (
-    <Router>
-      <Routes>
-        <Route path="/login" element={<Login />} />
-        <Route path="/" element={
-          <ProtectedRoute>
-            <Layout />
-          </ProtectedRoute>
-        }>
-          <Route index element={<Navigate to="/dashboard" replace />} />
-          <Route path="dashboard" element={<Dashboard />} />
-          <Route path="profile" element={<Profile />} />
-          <Route path="products" element={<Products />} />
-          <Route path="categories" element={<Categories />} />
-          <Route path="warehouses" element={<Warehouses />} />
-          <Route path="users" element={<Users />} />
-          <Route path="pos" element={<POS />} />
-          <Route path="sales" element={<Sales />} />
-          <Route path="customers" element={<Customers />} />
-          <Route path="coupons" element={<Coupons />} />
-          <Route path="sale-returns" element={<SaleReturns />} />
-          <Route path="suppliers" element={<Suppliers />} />
-          <Route path="purchase-orders" element={<PurchaseOrders />} />
-          <Route path="purchase-invoices" element={<PurchaseInvoices />} />
-          <Route path="purchase-returns" element={<PurchaseReturns />} />
-          <Route path="supplier-payments" element={<SupplierPayments />} />
-          <Route path="accounts" element={<Accounts />} />
-          <Route path="transactions" element={<Transactions />} />
-          <Route path="financial-reports" element={<FinancialReports />} />
-          <Route path="reports" element={<Reports />} />
-          <Route path="backups" element={<Backups />} />
-          <Route path="settings" element={<Settings />} />
-        </Route>
-      </Routes>
-    </Router>
+    <ThemeProvider>
+      <Router>
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          <Route path="/" element={
+            <ProtectedRoute>
+              <Layout />
+            </ProtectedRoute>
+          }>
+            <Route index element={<Navigate to="/dashboard" replace />} />
+            <Route path="dashboard" element={<Dashboard />} />
+            <Route path="profile" element={<Profile />} />
+            <Route path="products" element={<Products />} />
+            <Route path="categories" element={<Categories />} />
+            <Route path="warehouses" element={<Warehouses />} />
+            <Route path="users" element={<Users />} />
+            <Route path="pos" element={<POS />} />
+            <Route path="sales" element={<Sales />} />
+            <Route path="customers" element={<Customers />} />
+            <Route path="coupons" element={<Coupons />} />
+            <Route path="sale-returns" element={<SaleReturns />} />
+            <Route path="suppliers" element={<Suppliers />} />
+            <Route path="purchase-orders" element={<PurchaseOrders />} />
+            <Route path="purchase-invoices" element={<PurchaseInvoices />} />
+            <Route path="purchase-returns" element={<PurchaseReturns />} />
+            <Route path="supplier-payments" element={<SupplierPayments />} />
+            <Route path="accounts" element={<Accounts />} />
+            <Route path="transactions" element={<Transactions />} />
+            <Route path="financial-reports" element={<FinancialReports />} />
+            <Route path="reports" element={<Reports />} />
+            <Route path="backups" element={<Backups />} />
+            <Route path="settings" element={<Settings />} />
+          </Route>
+        </Routes>
+      </Router>
+    </ThemeProvider>
   );
 }
 

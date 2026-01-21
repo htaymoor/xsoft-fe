@@ -133,6 +133,7 @@ const FinancialReports = () => {
           </div>
 
           {balanceSheet && (
+            <>
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               {/* Assets */}
               <div className="bg-white shadow rounded-lg">
@@ -213,6 +214,7 @@ const FinancialReports = () => {
                 <FaDownload className="mr-2" /> Export Excel
               </button>
             </div>
+            </>
           )}
         </div>
       )}
@@ -253,6 +255,7 @@ const FinancialReports = () => {
           </div>
 
           {incomeStatement && (
+            <>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               {/* Income */}
               <div className="bg-white shadow rounded-lg">
@@ -335,6 +338,7 @@ const FinancialReports = () => {
                 <FaDownload className="mr-2" /> Export Excel
               </button>
             </div>
+            </>
           )}
         </div>
       )}

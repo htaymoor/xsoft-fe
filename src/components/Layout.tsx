@@ -3,16 +3,32 @@ import { Link, useNavigate, Outlet } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { logout } from '../store/slices/authSlice';
 import type { RootState, AppDispatch } from '../store';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from './ui/dropdown-menu';
+import { User, Settings, LogOut, Search, Bell, Sun, Moon } from 'lucide-react';
+import { useTheme } from '../contexts/ThemeContext';
+import { Input } from './ui/input';
+import { Button } from './ui/button';
+import { Select } from './ui/select';
+import Footer from './Footer';
 
 const Layout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [language, setLanguage] = useState('en');
   const { user } = useSelector((state: RootState) => state.auth);
+  const { theme, toggleTheme } = useTheme();
   const dispatch = useDispatch<AppDispatch>();
   const navigate = useNavigate();
 
   const handleLogout = async () => {
     await dispatch(logout());
     navigate('/login');
+  };
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    // Implement search functionality
+    console.log('Searching for:', searchQuery);
   };
 
   const menuItems = [
@@ -45,7 +61,7 @@ const Layout = () => {
   );
 
   return (
-    <div className="min-h-screen bg-gray-100">
+    <div className="min-h-screen bg-gray-100 dark:bg-gray-900">
       {/* Mobile sidebar overlay */}
       {sidebarOpen && (
         <div
@@ -77,41 +93,93 @@ const Layout = () => {
         </nav>
       </div>
 
-      {/* Main content */}
-      <div className="lg:pl-64">
-        {/* Top bar */}
-        <div className="bg-white shadow-sm border-b">
-          <div className="flex items-center justify-between h-16 px-4">
+      {/* Top bar */}
+      <div className="lg:ml-64 bg-white dark:bg-gray-800 shadow-sm border-b border-gray-200 dark:border-gray-700">
+        <div className="flex items-center justify-between flex-wrap gap-4 px-4 sm:px-6 py-4">
+          <div className="flex items-center space-x-4 flex-1 min-w-0">
             <button
               onClick={() => setSidebarOpen(true)}
-              className="lg:hidden p-2 rounded-md text-gray-500 hover:text-gray-700 hover:bg-gray-100"
+              className="lg:hidden p-2 rounded-md text-gray-500 hover:text-gray-700 hover:bg-gray-100 dark:text-gray-400 dark:hover:text-gray-200 dark:hover:bg-gray-700"
+              aria-label="Open sidebar"
             >
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
               </svg>
             </button>
+          </div>
 
-            <div className="flex items-center space-x-4">
-              <Link
-                to="/profile"
-                className="text-gray-700 hover:text-gray-900"
-              >
-                {user?.name}
-              </Link>
-              <button
-                onClick={handleLogout}
-                className="bg-indigo-600 text-white px-4 py-2 rounded-md hover:bg-indigo-700"
-              >
-                Logout
-              </button>
-            </div>
+          <div className="flex items-center space-x-2 sm:space-x-4">
+            {/* Search Bar */}
+            <form onSubmit={handleSearch} className="relative hidden sm:block">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                <Input
+                  type="text"
+                  placeholder="Search..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-10 w-48 lg:w-64"
+                  aria-label="Search"
+                />
+              </div>
+            </form>
+
+            {/* Notification Icon */}
+            <Button variant="ghost" size="icon" className="relative" aria-label="Notifications">
+              <Bell className="h-5 w-5" />
+              {/* Notification badge */}
+              <span className="absolute -top-1 -right-1 h-3 w-3 bg-red-500 rounded-full text-xs flex items-center justify-center text-white">
+                3
+              </span>
+            </Button>
+
+            {/* Language Selector */}
+            <Select value={language} onChange={(e) => setLanguage(e.target.value)} className="hidden md:block">
+              <option value="en">EN</option>
+              <option value="ur">UR</option>
+              <option value="es">ES</option>
+            </Select>
+
+            {/* Dark Mode Toggle */}
+            <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label="Toggle theme">
+              {theme === 'light' ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}
+            </Button>
+
+            {/* User Profile Dropdown */}
+            <DropdownMenu
+              trigger={
+                <Button variant="ghost" size="icon" aria-label="User menu">
+                  <User className="h-5 w-5" />
+                </Button>
+              }
+            >
+              <DropdownMenuContent>
+                <DropdownMenuItem onClick={() => navigate('/profile')}>
+                  <User className="h-4 w-4 mr-2" />
+                  Profile
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => navigate('/settings')}>
+                  <Settings className="h-4 w-4 mr-2" />
+                  Settings
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={handleLogout}>
+                  <LogOut className="h-4 w-4 mr-2" />
+                  Logout
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
+      </div>
 
+      {/* Main content */}
+      <div className="lg:pl-64 flex flex-col min-h-screen">
         {/* Page content */}
-        <main className="flex-1">
+        <main className="flex-1 p-6 bg-white dark:bg-gray-800">
           <Outlet />
         </main>
+        <Footer />
       </div>
     </div>
   );
